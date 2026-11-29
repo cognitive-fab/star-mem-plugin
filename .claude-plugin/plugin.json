@@ -1,0 +1,22 @@
+{
+  "name": "star-mem",
+  "displayName": "star-mem",
+  "version": "0.1.0",
+  "description": "Keep an agent memory safe to read in parts. Labels the statements of a memory file or session log as Things, States, Actions and Relationships, tags the ambiguous ones in place (above all old States that a later entry replaced), and prints an ambiguity score. The agent does the labeling in the session. An overseer, a script that does not know what is true, checks the labels against the file before any tag is written. No dependency, no network call, no API key.",
+  "author": {
+    "name": "jdubray",
+    "url": "https://github.com/jdubray"
+  },
+  "homepage": "https://github.com/cognitive-fab/star-mem-plugin",
+  "repository": "https://github.com/cognitive-fab/star-mem-plugin",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "agent-memory",
+    "session-logs",
+    "state",
+    "ambiguity",
+    "star",
+    "claude-code"
+  ]
+}

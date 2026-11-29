@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+*.log
+# local state of the plugin and of memory tools: never ship
+.star-mem/
+.memsearch/
+.claude/

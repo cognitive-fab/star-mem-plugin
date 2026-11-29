@@ -1,0 +1,18 @@
+{
+  "file": "examples/session-log.md",
+  "statements": [
+    { "line": 3, "cat": "A" },
+    { "line": 4, "cat": "T" },
+    { "line": 5, "cat": "S", "marks": ["replaced"], "note": "committed as a1b2c3d at 09:40" },
+    { "line": 6, "cat": "S", "marks": ["replaced"], "note": "43 of 43 at 09:40" },
+    { "line": 10, "cat": "A" },
+    { "line": 11, "cat": "A" },
+    { "line": 12, "cat": "S" },
+    { "line": 13, "cat": "S" },
+    { "line": 14, "cat": "A", "marks": ["unresolved"], "note": "the two files are not named" },
+    { "line": 18, "cat": "A" },
+    { "line": 19, "cat": "S" },
+    { "line": 20, "cat": "R" },
+    { "line": 21, "cat": "S", "marks": ["undated"], "note": "planned at 10:05; no later entry says whether it was done" }
+  ]
+}
