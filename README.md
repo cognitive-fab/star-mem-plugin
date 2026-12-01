@@ -143,14 +143,16 @@ Zep and Graphiti), in records of the current state revised at write time
 (CUPMem in the STALE benchmark, StateMem), and by a pointer from the old record
 to its replacement (RD-Forget, and several memory products). Measurements on
 built test data show that a memory read by search serves an outdated value in
-15% to 70% of cases without such handling.
+15% to 70% of cases without such handling. On instruction files of public
+repositories, Treude and Baltes count 230 references to code that no longer
+exists among 18,048 (1.3%).
 
 This plugin applies the pointer to plain text files, which is how coding agents
 keep their memory today. It needs no store and no change to the search. What it
 adds is small and practical:
 
 - the pointer is a note at the end of the old line, so it travels with the line;
-- the labels are checked by an overseer that uses no model;
+- the labels are checked by an overseer that uses no model. Fixed rules that check what a model writes to memory are already in use (Qin and Lu validate each operation, Li and Li mark by rule the older of two statements). The overseer applies that idea to tags;
 - an ambiguity score by category, to see where a memory stands.
 
 References:
@@ -161,12 +163,14 @@ References:
 - X. Fan et al., Can Agent Memory Systems Track Evolving State?, 2026. https://arxiv.org/abs/2608.19652
 - Y. Li and Y. Li, What Should an Agent Forget?, 2026. https://arxiv.org/abs/2609.10263
 - H. Deng and W. P. Sinchaisri, Stale, Misattributed, or Late, 2026. https://arxiv.org/abs/2610.10265
+- B. Qin and Y. Lu, Memory of Memory, 2026. https://arxiv.org/abs/2609.25054
+- C. Treude and S. Baltes, Context Rot in AI-Assisted Software Development, 2026. https://arxiv.org/abs/2606.09090
 
 ## What we measured
 
 The plugin comes from a study of real memory files (paper in preparation). The study measures how often the situation occurs in memories written during real work, and confirms the known effect there.
 
-- **Where the ambiguity is.** A language model labeled 30,660 statements in 485 memory files from 60 projects. About 4% are ambiguous. Statements about a State are ambiguous 14% of the time, against 1% to 3% for Things, Actions and Relationships. Half of the marks are States that a later statement replaced.
+- **Where the ambiguity is.** A language model labeled 30,660 statements in 485 memory files from 60 projects. By its labels, about 4% are ambiguous. Statements about a State are ambiguous 14% of the time, against 1% to 3% for Things, Actions and Relationships. Half of the marks are States that a later statement replaced. A second, smaller model (Qwen3, 30 billion parameters) labeled 115 of these statements, a sample drawn so that half of them carried a mark of the first model. It agrees on the categories (kappa 0.56) and marks 4 statements where the first model marks 58, so the size of these rates is uncertain.
 - **What preparing changes.** On the session logs of one project, with 24 questions about States that had been replaced:
 
 | How the model reads | Raw log | Prepared log |
@@ -181,10 +185,12 @@ when it is read in full.
 
 ## Limits
 
-- The numbers above come from one developer's projects, one labeling model (Claude Opus 5.5) and one test project.
+- The numbers above come from one developer's projects, one main labeling model (Claude Opus 5.5) and one test project.
 - One labeling pass misses marks. Two passes of the same model agreed on about half of the marked statements. A statement with no tag is not proven clear, and the overseer cannot see a mark that is missing.
 - A tag points to the newest value at the time of preparing. After new entries, prepare the file again.
 - The labeling is done by the agent in the session. Its quality depends on the model.
+- The labeling needs a strong model. In our check, a 30-billion-parameter model marked almost none of the statements that Claude Opus 5.5 marked. With a small model in the session, the plugin will tag very little.
+- The overseer of this plugin has not been evaluated. We do not know how many wrong tags it stops.
 - Version 0.1.0 prepares a file when asked. It does not yet prepare a log by itself at the end of a session.
 
 ## License
