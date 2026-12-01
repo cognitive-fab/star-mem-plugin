@@ -8,7 +8,7 @@ Prepare the memory file given in `$ARGUMENTS`, following the "Preparing a memory
 
 If `$ARGUMENTS` is empty, list the files to prepare with:
 
-`node "${CLAUDE_PLUGIN_ROOT}/bin/star-mem.mjs" pending`
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/star-mem.mjs" pending`
 
 and prepare each of them, one at a time. If there are more than five, prepare the five most recent and say how many are left.
 

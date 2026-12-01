@@ -101,6 +101,8 @@ so does a note that quotes a later value of a different Thing.
 
 Node 18 or later is required.
 
+The script lives in `scripts/` because Cowork does not accept a top-level `bin` folder.
+
 ## Use
 
 | Command | What it does |
@@ -108,7 +110,7 @@ Node 18 or later is required.
 | `/star-mem:prepare <file>` | Labels the statements of the file, runs the overseer, tags the marked ones in place, prints the score |
 | `/star-mem:prepare` | Prepares the memory files that changed since they were last prepared |
 | `/star-mem:score` | Prints the score of the files prepared so far |
-| `node bin/star-mem.mjs replace <file> --line N --note "..." --write` | Tags one old State at the moment its replacement is written |
+| `node scripts/star-mem.mjs replace <file> --line N --note "..." --write` | Tags one old State at the moment its replacement is written |
 
 The plugin looks for memory files in `.memsearch/memory/`, `memory/`,
 `.claude/memory/` and `MEMORY.md`. Any other file can be given by path.
@@ -126,12 +128,12 @@ Add that folder to `.gitignore`.
 ### The script alone
 
 ```
-node bin/star-mem.mjs statements examples/session-log.md
-node bin/star-mem.mjs check examples/session-log.md --marks examples/session-log.marks.json
-node bin/star-mem.mjs apply examples/session-log.md --marks examples/session-log.marks.json
-node bin/star-mem.mjs replace <file> --line N --note "..." --write
-node bin/star-mem.mjs score examples/session-log.marks.json
-node bin/star-mem.mjs strip <file> --write      # removes every tag
+node scripts/star-mem.mjs statements examples/session-log.md
+node scripts/star-mem.mjs check examples/session-log.md --marks examples/session-log.marks.json
+node scripts/star-mem.mjs apply examples/session-log.md --marks examples/session-log.marks.json
+node scripts/star-mem.mjs replace <file> --line N --note "..." --write
+node scripts/star-mem.mjs score examples/session-log.marks.json
+node scripts/star-mem.mjs strip <file> --write      # removes every tag
 npm test
 ```
 

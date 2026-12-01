@@ -2,7 +2,7 @@
   "description": "star-mem: at the start of a session, one line when memory files changed since they were last prepared. Reads files only.",
   "hooks": {
     "SessionStart": [
-      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/star-mem.mjs\" hook session", "timeout": 15 } ] }
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/star-mem.mjs\" hook session", "timeout": 15 } ] }
     ]
   }
 }

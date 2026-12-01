@@ -8,7 +8,7 @@ Print the ambiguity score.
 
 With no argument, run:
 
-`node "${CLAUDE_PLUGIN_ROOT}/bin/star-mem.mjs" score .star-mem/marks/*.json`
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/star-mem.mjs" score .star-mem/marks/*.json`
 
 Otherwise pass the marks files given in `$ARGUMENTS`.
 

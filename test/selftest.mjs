@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { statements, stripTags, applyTags, validateMarks, score, pending, oversee, evidence, replaceTag } from '../bin/star-mem.mjs';
+import { statements, stripTags, applyTags, validateMarks, score, pending, oversee, evidence, replaceTag } from '../scripts/star-mem.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)); const root = path.join(here, '..');
 // The examples are compared with Unix line ends, whatever the checkout gave.
@@ -69,7 +69,7 @@ fs.mkdirSync(path.join(tmp, '.memsearch/memory'), { recursive: true });
 const f = path.join(tmp, '.memsearch/memory/2026-01-01.md'); fs.writeFileSync(f, log);
 const mf = path.join(tmp, 'marks.json'); fs.writeFileSync(mf, JSON.stringify(marks));
 assert.equal(pending(tmp).length, 1);
-const cli = path.join(root, 'bin/star-mem.mjs');
+const cli = path.join(root, 'scripts/star-mem.mjs');
 const out = execFileSync('node', [cli, 'apply', f, '--marks', mf, '--write', '--root', tmp], { encoding: 'utf8' });
 assert.ok(out.includes('4 statements tagged of 13'));
 // apply refuses marks that the overseer refuses, and writes nothing

@@ -22,7 +22,7 @@ The four categories used below are called STAR:
 1. One State per line. Do not put a count and a version on the same line.
 2. Give a State its time: the date, or the time of the entry it belongs to.
 3. When a new State replaces an old one, say so on the new line: "43 of 43 tests pass (was 41)". Then tag the old line at once:
-   `node "${CLAUDE_PLUGIN_ROOT}/bin/star-mem.mjs" replace <file> --line <old line> --note "43 of 43 at 09:40" --write`
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/star-mem.mjs" replace <file> --line <old line> --note "43 of 43 at 09:40" --write`
    A State goes out of date when its replacement is written, not when it gets old.
 4. Name Things in full. Write the file names, not "both files". Use one name per Thing.
 5. Give an Action its actor and, where it matters, the condition for doing it.
@@ -49,7 +49,7 @@ The four categories used below are called STAR:
 Do this when the user asks, or when the session start note says that memory files changed.
 
 1. List the statements with their line numbers:
-   `node "${CLAUDE_PLUGIN_ROOT}/bin/star-mem.mjs" statements <file>`
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/star-mem.mjs" statements <file>`
 2. Read the whole file. For each statement choose its category (T, S, A or R) and zero or more marks:
 
    | Mark | Put it when |
@@ -77,7 +77,7 @@ Do this when the user asks, or when the session start note says that memory file
 
    List every statement, marked or not: the score needs them all.
 5. Apply the tags:
-   `node "${CLAUDE_PLUGIN_ROOT}/bin/star-mem.mjs" apply <file> --marks .star-mem/marks/<file name>.json --write`
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/star-mem.mjs" apply <file> --marks .star-mem/marks/<file name>.json --write`
    The command first runs the overseer (see below). If the overseer reports a problem, no tag is written: correct the marks file and run the command again. Then it adds a tag at the end of each marked line. It removes no line and changes no other text. Running it again replaces the old tags.
 6. Report the score table the command prints, the overseer's warnings if any, and the three statements you would rewrite first.
 
@@ -96,7 +96,7 @@ When the overseer refuses a mark, do not weaken the note to get it through. Read
 
 A `replaced` note with no value in it ("completed later") passes with a warning, because the overseer has nothing to check. Prefer a note that quotes the new value.
 
-To run the overseer alone: `node "${CLAUDE_PLUGIN_ROOT}/bin/star-mem.mjs" check <file> --marks <marks file>`
+To run the overseer alone: `node "${CLAUDE_PLUGIN_ROOT}/scripts/star-mem.mjs" check <file> --marks <marks file>`
 
 Never add a fact that the file does not contain. A tag points to what the file already says. If nothing in the file replaces a State, the mark is `undated`, not `replaced`.
 
