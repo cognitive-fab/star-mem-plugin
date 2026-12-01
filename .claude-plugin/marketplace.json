@@ -10,7 +10,7 @@
       "name": "star-mem",
       "source": "./",
       "description": "Keep an agent memory safe to read in parts: tag old States with what replaced them, check the tags with an overseer, and score the ambiguity of a memory. No API key.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "author": {
         "name": "jdubray",
         "url": "https://github.com/jdubray"

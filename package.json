@@ -1,6 +1,6 @@
 {
   "name": "star-mem-plugin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A Claude Code plugin that tags the ambiguous statements of an agent memory and scores it.",
   "type": "module",
   "bin": { "star-mem": "bin/star-mem.mjs" },

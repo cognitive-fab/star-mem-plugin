@@ -2,7 +2,7 @@
 
 A Claude Code plugin that keeps an agent memory safe to read in parts.
 
-Status: experimental, version 0.1.0.
+Status: experimental, version 0.2.0.
 
 ## The problem
 
@@ -108,6 +108,7 @@ Node 18 or later is required.
 | `/star-mem:prepare <file>` | Labels the statements of the file, runs the overseer, tags the marked ones in place, prints the score |
 | `/star-mem:prepare` | Prepares the memory files that changed since they were last prepared |
 | `/star-mem:score` | Prints the score of the files prepared so far |
+| `node bin/star-mem.mjs replace <file> --line N --note "..." --write` | Tags one old State at the moment its replacement is written |
 
 The plugin looks for memory files in `.memsearch/memory/`, `memory/`,
 `.claude/memory/` and `MEMORY.md`. Any other file can be given by path.
@@ -128,6 +129,7 @@ Add that folder to `.gitignore`.
 node bin/star-mem.mjs statements examples/session-log.md
 node bin/star-mem.mjs check examples/session-log.md --marks examples/session-log.marks.json
 node bin/star-mem.mjs apply examples/session-log.md --marks examples/session-log.marks.json
+node bin/star-mem.mjs replace <file> --line N --note "..." --write
 node bin/star-mem.mjs score examples/session-log.marks.json
 node bin/star-mem.mjs strip <file> --write      # removes every tag
 npm test
@@ -183,6 +185,21 @@ The model in this table is Claude Opus 5.5. A smaller open model (Qwen3, 30 bill
 So preparing a memory matters when it is read in parts, and changes nothing
 when it is read in full.
 
+## Why the plugin tags and does not delete
+
+After that study, we applied forgetting policies to the seven session logs of the test project (801 statements, 24 questions about replaced States). No model was called: a program dropped lines and a keyword search returned one line per question.
+
+| Policy | Lines dropped | Search returns the current State | Search returns an old value alone | Answers destroyed |
+|---|---|---|---|---|
+| Keep everything | 0 | 3 | 15 | 0 |
+| Drop the replaced States | 39 | 9 | 3 | 1 |
+| Drop the same number of lines, oldest first | 39 | 3 | 15 | 0 |
+| Drop the oldest half | 398 | 3 | 9 | 5 |
+
+Two readings. The kind of statement matters and its age does not: 39 lines chosen by category remove most of the old values, and 39 lines chosen by age remove none. And deleting is weaker than tagging: after the deletion the search finds the current State for 9 questions of 24, where a tag on the old line gave 16 right answers in the study. The one destroyed answer came from a wrong label, which is the known risk of deleting (S. Vinayaka, When Should LLM Agents Forget?, 2026, https://arxiv.org/abs/2611.17338).
+
+Limits: one project, and questions built from the States the labels marked, which favors the category policy. The 9 is a count of search results and the 16 a count of model answers.
+
 ## Limits
 
 - The numbers above come from one developer's projects, one main labeling model (Claude Opus 5.5) and one test project.
@@ -191,7 +208,7 @@ when it is read in full.
 - The labeling is done by the agent in the session. Its quality depends on the model.
 - The labeling needs a strong model. In our check, a 30-billion-parameter model marked almost none of the statements that Claude Opus 5.5 marked. With a small model in the session, the plugin will tag very little.
 - The overseer of this plugin has not been evaluated. We do not know how many wrong tags it stops.
-- Version 0.1.0 prepares a file when asked. It does not yet prepare a log by itself at the end of a session.
+- Version 0.2.0 tags one State at write time with the replace command, when the agent follows the skill. It does not yet prepare a whole log by itself at the end of a session.
 
 ## License
 
@@ -205,6 +222,7 @@ MIT. See `LICENSE`.
 - **Memory:** the files an agent keeps about a project between sessions.
 - **Overseer:** a script that checks the marks against the memory file before any tag is written, without knowing what is true.
 - **Prepared memory:** a memory in which each marked statement carries a tag.
+- **Replace command:** tags one old State with what replaced it, at the moment the new value is written.
 - **Session log:** a dated file of short notes written after each exchange of a session.
 - **STAR:** Things, States, Actions and Relationships, four categories that describe a world.
 - **State:** something that changes, such as a status, a version or a count.

@@ -1,6 +1,6 @@
 ---
 name: star-mem
-description: Keep an agent memory safe to read in parts. Use when writing to a memory file or a session log, when reading a memory file or search results from one, and when the user asks to prepare, tag, clean or score a memory (MEMORY.md, memory notes, .memsearch session logs). Finds the statements that can be read in two ways, above all old States that a later entry replaced, and tags them in place with what replaced them. Trigger phrases: "prepare the memory", "tag the memory", "star-mem", "memory score", "is this memory stale", "ambiguity score".
+description: Keep an agent memory safe to read in parts. Use when writing to a memory file or a session log, when reading a memory file or search results from one, when pruning, compacting or shortening a memory file, and when the user asks to prepare, tag, clean or score a memory (MEMORY.md, memory notes, .memsearch session logs). Finds the statements that can be read in two ways, above all old States that a later entry replaced, and tags them in place with what replaced them. Trigger phrases: "prepare the memory", "tag the memory", "star-mem", "memory score", "is this memory stale", "ambiguity score", "prune the memory", "compact the memory".
 ---
 
 # star-mem: a memory that is safe to read in parts
@@ -21,7 +21,9 @@ The four categories used below are called STAR:
 
 1. One State per line. Do not put a count and a version on the same line.
 2. Give a State its time: the date, or the time of the entry it belongs to.
-3. When a new State replaces an old one, say so on the new line: "43 of 43 tests pass (was 41)".
+3. When a new State replaces an old one, say so on the new line: "43 of 43 tests pass (was 41)". Then tag the old line at once:
+   `node "${CLAUDE_PLUGIN_ROOT}/bin/star-mem.mjs" replace <file> --line <old line> --note "43 of 43 at 09:40" --write`
+   A State goes out of date when its replacement is written, not when it gets old.
 4. Name Things in full. Write the file names, not "both files". Use one name per Thing.
 5. Give an Action its actor and, where it matters, the condition for doing it.
 6. Give a rule its scope: say what "always", "never" and "only" apply to.
@@ -33,6 +35,14 @@ The four categories used below are called STAR:
 - A line tagged `[star-mem unresolved: ...]` names something this memory does not identify. Do not guess: look it up or ask.
 - A State with no tag and no later entry is the latest the memory has. It may still be old. Give its date when you use it.
 - If search results hold only an old State and no tag, say that the memory does not settle the answer, or read the file in full.
+
+## When you prune or compact memory
+
+- Do not drop lines because they are old. Age does not tell which lines are wrong: a rule from the first day still holds, and a State from an hour ago may already be replaced.
+- Do not delete a replaced State. Tag it. The old line is often the best match for a question, and its tag carries the answer.
+- Keep every Relationship (a rule) unless the user retires it.
+- Be careful with Actions. A line such as "committed and pushed" reads as an Action and also says where the work stands.
+- If the file must shrink, ask the user what to remove.
 
 ## Preparing a memory file
 

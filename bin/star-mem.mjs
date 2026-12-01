@@ -83,32 +83,93 @@ export function oversee(text, m) {
     const at = `line ${s.line}`;
     // Rule 2, category: a mark goes with its category.
     for (const k of marks) if (ONLY[k] && ONLY[k] !== s.cat) errors.push(`${at}: the mark "${k}" is for a ${CATS[ONLY[k]]}, and this statement is labeled ${CATS[s.cat] || s.cat}`);
-    // Rule 3, no fact added: every value in the note is somewhere in the file.
-    const ev = evidence(s.note || '');
-    const absent = ev.filter((v) => !lines.some((l) => l.includes(v)));
-    if (absent.length) errors.push(`${at}: the note gives ${absent.map((v) => `"${v}"`).join(', ')}, which the file does not contain`);
     // Rule 4, order: what replaces a State comes after it.
-    if (marks.includes('replaced')) {
-      const later = lines.slice(s.line);
-      if (!m.statements.some((o) => o.line > s.line && o.cat === 'S')) errors.push(`${at}: marked "replaced", and no later statement is labeled as a State`);
-      const present = ev.filter((v) => !absent.includes(v));
-      if (!present.length) warnings.push(`${at}: the note names no value, so the overseer cannot check what replaced this State`);
-      else if (!present.some((v) => later.some((l) => l.includes(v)))) errors.push(`${at}: the note gives ${present.map((v) => `"${v}"`).join(', ')}, found only at or before this line; a newer State must come later`);
-    }
+    if (marks.includes('replaced') && !m.statements.some((o) => o.line > s.line && o.cat === 'S')) errors.push(`${at}: marked "replaced", and no later statement is labeled as a State`);
+    const c = checkNote(lines, s.line, s.note, marks.includes('replaced'));
+    errors.push(...c.errors); warnings.push(...c.warnings);
   }
   return { errors, warnings };
 }
 
+// A value counts only as a whole: "4" is not found in "41", nor "5.0" in "0.5.0". A `code` name counts anywhere.
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function contains(l, v, note) {
+  if (note.includes(`\`${v}\``)) return l.includes(v);
+  const b = /^(?=.*[a-f])[0-9a-f]{7,40}$/.test(v) ? '0-9a-zA-Z' : '0-9';
+  return new RegExp(`(?<![${b}])(?<![0-9][.,:])${reEsc(v)}(?![${b}])(?![.,:][0-9])`).test(l);
+}
+
+// Rules 3 and 4 for one note. lines: the file without tags.
+export function checkNote(lines, line, note, replaced) {
+  const errors = []; const warnings = []; const at = `line ${line}`; note = note || '';
+  // Rule 3, no fact added: every value in the note is somewhere in the file.
+  const ev = evidence(note);
+  const absent = ev.filter((v) => !lines.some((l) => contains(l, v, note)));
+  if (absent.length) errors.push(`${at}: the note gives ${absent.map((v) => `"${v}"`).join(', ')}, which the file does not contain`);
+  // Rule 4, order: the value that replaces a State is found after it.
+  if (replaced) {
+    const later = lines.slice(line);
+    const present = ev.filter((v) => !absent.includes(v));
+    if (!present.length) warnings.push(`${at}: the note names no value, so the overseer cannot check what replaced this State`);
+    else if (!present.some((v) => later.some((l) => contains(l, v, note)))) errors.push(`${at}: the note gives ${present.map((v) => `"${v}"`).join(', ')}, found only at or before this line; a newer State must come later`);
+  }
+  return { errors, warnings };
+}
+
+const tag = (marks, note) => ` [star-mem ${marks.join(', ')}: ${note.trim()}]`;
 export function applyTags(text, m) {
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const lines = stripTags(text).split(/\r?\n/);
   let n = 0;
   for (const s of m.statements) {
     if (!(s.marks || []).length) continue;
-    lines[s.line - 1] = `${lines[s.line - 1].replace(/\s+$/, '')} [star-mem ${s.marks.join(', ')}: ${s.note.trim()}]`;
+    lines[s.line - 1] = `${lines[s.line - 1].replace(/\s+$/, '')}${tag(s.marks, s.note)}`;
     n += 1;
   }
   return { text: lines.join(eol), tagged: n };
+}
+
+// A note without the part that described "replaced": replace writes "<other note>; <replaced note>".
+const otherNote = (marks, note) => (marks.includes('replaced') && note.includes('; ') ? note.slice(0, note.lastIndexOf('; ')) : note);
+
+// Tags one old State at the moment its replacement is written. Runs the rules that apply to a single mark.
+// entry: the marks file entry for the line, if any. The line keeps one tag: its other marks, then "replaced".
+export function replaceTag(text, line, note, { entry, asState } = {}) {
+  const fail = (e) => ({ errors: [e], warnings: [] });
+  const errors = validateMarks({ statements: [{ line, cat: 'S', marks: ['replaced'], note }] }, text.split(/\r?\n/).length);
+  if (errors.length) return { errors, warnings: [] };
+  const clean = stripTags(text).split(/\r?\n/);
+  if (!statements(clean.join('\n')).some((s) => s.line === line)) return fail(`line ${line}: not a statement of the file (a heading, code, or an empty line)`);
+  if (entry && entry.cat !== 'S' && !asState) return fail(`line ${line} is labeled ${entry.cat} in the marks file; pass --as-state to relabel it as a State`);
+  const c = checkNote(clean, line, note, true);
+  if (c.errors.length) return c;
+  if (!entry) c.warnings.unshift(`no label for line ${line}: tagged as a State without a category check`);
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(/\r?\n/);
+  // The marks and notes already on the line, from the last tag back to the first.
+  let rest = lines[line - 1]; const found = [];
+  for (let t = rest.match(TAG_RE); t; t = rest.match(TAG_RE)) {
+    rest = rest.slice(0, t.index);
+    const [, ks, n] = t[0].match(/^ \[star-mem ([a-z, ]+): (.*)\]$/); const marks = ks.split(/,\s*/).filter(Boolean);
+    found.unshift({ marks, note: otherNote(marks, n) });
+  }
+  const tagged = found.filter((f) => f.marks.some((k) => k !== 'replaced'));
+  const marks = [...new Set([...tagged.flatMap((f) => f.marks), ...(entry?.marks || [])])].filter((k) => k !== 'replaced');
+  let old = tagged.map((f) => f.note.trim()).filter(Boolean).join('; ');
+  if (!old && marks.length && entry?.note) old = otherNote(entry.marks || [], entry.note).trim();
+  const e = { line, cat: 'S', marks: [...marks, 'replaced'], note: old ? `${old}; ${note.trim()}` : note.trim() };
+  lines[line - 1] = `${rest.replace(/\s+$/, '')}${tag(e.marks, e.note)}`;
+  return { ...c, text: lines.join(eol), line: lines[line - 1], entry: e };
+}
+
+// The marks file of a memory file, if one exists: .star-mem/marks/<file name>.json
+export function marksFileFor(root, file) {
+  const base = path.basename(file);
+  for (const n of [`${base}.json`, `${base.replace(/\.[^.]+$/, '')}.json`]) {
+    const p = path.join(root, '.star-mem', 'marks', n);
+    try { const m = JSON.parse(fs.readFileSync(p, 'utf8')); if (Array.isArray(m.statements) && (!m.file || path.resolve(root, m.file) === path.resolve(file))) return p; } catch { /* no such marks file */ }
+  }
+  return null;
 }
 
 export function score(markFiles) {
@@ -157,6 +218,11 @@ function usage() {
   apply <file> --marks <marks.json> [--write] [--root <dir>]
                                     run the overseer, then tag the marked statements;
                                     without --write, print the result
+  replace <file> --line <N> --note "<new value and where it is>" [--write] [--as-state] [--root <dir>]
+                                    tag one old State with what replaced it, after the
+                                    overseer's no-fact-added and order rules; without
+                                    --write, print the line as it would be; --as-state
+                                    relabels a line the marks file gives another category
   strip <file> [--write]            remove every star-mem tag
   score <marks.json> [more ...]     ambiguity score from one or more marks files
   pending [--root <dir>]            memory files that changed since they were last prepared
@@ -183,6 +249,22 @@ function main(argv) {
       const st = readState(root); st.files[path.relative(root, path.resolve(file)).split(path.sep).join('/')] = sha(stripTags(r.text)); writeState(root, st);
       console.log(`${file}: ${r.tagged} statements tagged of ${m.statements.length}`); console.log(scoreTable(score([m])));
     } else process.stdout.write(r.text);
+    return 0;
+  }
+  if (cmd === 'replace') {
+    const file = rest[0]; const line = Number(flag('--line')); const note = flag('--note') || '';
+    const text = fs.readFileSync(file, 'utf8'); const mf = marksFileFor(root, file);
+    const m = mf ? JSON.parse(fs.readFileSync(mf, 'utf8')) : null; const i = m ? m.statements.findIndex((s) => s.line === line) : -1;
+    const r = replaceTag(text, line, note, { entry: i >= 0 ? m.statements[i] : undefined, asState: has('--as-state') });
+    for (const w of r.warnings) console.error(`warning: ${w}`);
+    if (r.errors.length) { for (const e of r.errors) console.error(`overseer: ${e}`); console.error(`overseer: ${r.errors.length} problem(s). No tag was written.`); return 2; }
+    if (!has('--write')) { console.log(r.line); return 0; }
+    fs.writeFileSync(file, r.text);
+    console.log(`${file}: line ${line} tagged`);
+    if (m) {
+      if (i >= 0) m.statements[i] = r.entry; else { m.statements.push(r.entry); m.statements.sort((a, b) => a.line - b.line); }
+      fs.writeFileSync(mf, JSON.stringify(m, null, 2)); console.log(`${path.relative(root, mf)}: line ${line} updated`);
+    }
     return 0;
   }
   if (cmd === 'check') {
